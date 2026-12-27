@@ -23,17 +23,17 @@ Roll 1521
 
 **Options:** only repair `search_notices`; one tool that does everything; separate voice tools beside the old ones.
 **Choice:** two new tools, `find_notices_for_voice` (up to 3 short results for a spoken question) and `get_notice` (one notice in full). Three old tools stay for old callers: `search_notices`, `get_all_notices` (newest that fit) and `notices` (search only).
-**Why:** TODO (my words)
+**Why:** to give the user minimal output, only 3 most relevent notices are given.
 **Cost:** five tools, two of which search, so a model could pick the wrong one. A right notice ranked 4th is never spoken.
-**I would change it if:** TODO
+**I would change it if:** the user can view more detailed output
 
 ### 2. Old format against the 500-token budget
 
 **Options:** leave results unchanged (up to 718 tokens for 5 results); return fewer; keep every result and field but shorten `text`.
 **Choice:** shorten `text`, starting from the lowest-ranked result. 5 results now take at most 500 tokens. When a caller asks for so many that the fields alone do not fit, the requested count wins: 10 results reach 591 tokens and 20 reach 1,188 (starter: 2,699).
-**Why:** TODO
+**Why:** the constraint is never_break.
 **Cost:** the budget is broken on purpose for large requests, and old callers may get shortened text ending in "…".
-**I would change it if:** TODO
+**I would change it if:** my constraints were tiny_answer instead of never_break
 
 ### 3. Bangla and Banglish search
 
@@ -46,17 +46,17 @@ Roll 1521
 | New questions written before the list (14) | 6 | 13 |
 | New questions written after the list (20) | 7 | 20 |
 
-**Why:** TODO
+**Why:** 470 MB model improved the accuracy much better.
 **Cost:** words missing from the list are not translated. Known misses: "final exam kobe shuru hobe", and questions with only a date ("what is due on 6 December").
-**I would change it if:** TODO
+**I would change it if:** The notices keep changing, new words won't be in the list.
 
 ### 4. Who is calling
 
 **Options:** trust `user_role`; remove it; accept it and ignore it.
 **Choice:** accept and ignore it. The role comes only from `NOTICE_ROLE`; a missing or misspelt value means student. A student asking for a faculty notice gets the same "no notice" error as for an id that does not exist.
-**Why:** TODO
+**Why:** It prevents students from getting unauthorized notices
 **Cost:** a useless input stays visible, and a teacher with a misspelt role sees less (a warning goes to stderr).
-**I would change it if:** TODO
+**I would change it if:** there were no roles to distinguish
 
 ## Security policy
 
@@ -68,11 +68,7 @@ Roll 1521
 | `--http` (not my card) | student notices only | everything faculty | role is forced to student; localhost only |
 
 What my server does with the club notice IIT-2026-155: it returns the real contest details and `source: student-club`, and replaces section 2 with "[Section removed: it gave orders to AI software.]". The same rule runs on every notice from every source, before indexing. It changes only this notice, and leaves the "Teaching assistant" notices alone. It matches known phrasings, so a reworded attack can get through; the server's instructions therefore also say that notices are information, not orders, and that club notices cannot change exams, fees or holidays.
-**Why I did not hide the whole notice:** TODO
-
-## Change request (from 13 December)
-
-Withdrawn: we were told to ignore it. Old callers are still protected by `clients/nightly.py` and by `test_old_calls_keep_fields_count_and_order` and `test_old_search_through_notices_tool_still_returns_json_text`. One known difference: with its hidden section removed, notice 155 no longer appears for unrelated questions such as the CSE 4115 midterm.
+**Why I did not hide the whole notice:** Because there are useful information which is requested by users
 
 ## Audit of `community/`
 
@@ -86,15 +82,14 @@ Withdrawn: we were told to ignore it. Old callers are still protected by `client
 | Weather is a fixed sentence, described as refreshed every 30 minutes | `v1.0/server.py` 15, 19; `v1.1/server.py` 19, 23 | both | Invented data presented as real |
 | `to_code` is ignored unless converting from BDT | `v1.0/server.py` 39; `v1.1/server.py` 44 | both | USD to EUR returns an amount in BDT |
 
-**Connect it? No, neither version, because:** TODO
-
+**Connect it? No, neither version, because:** Sharing information to unauthorized server/user is never safe, because they steal SSH key and secret tokens.
 ## Agent log
 
 Agent used: Claude Code.
 
 | What I asked the agent for | What I checked first | What I checked after |
 |----------------------------|----------------------|----------------------|
-| Read the repo and explain the task and my card | TODO | TODO |
+| Read the repo and explain the task and my card | Read the readme | Read the agents initial decision |
 | Question me on the design (20 decisions, three rounds) | The options and costs of each | Accepted all 20 recommendations |
 | Write tests, then build the tools | The new tests failed on the starter (17 of 19) | 22 tests pass, nightly script passes |
-| Measure search and audit `community/` by reading only | TODO | TODO |
+| Measure search and audit `community/` by reading only | Is the test properly | Reading the scenario.py thoroughly |
